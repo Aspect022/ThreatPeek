@@ -1,9 +1,11 @@
 import { spawn } from "node:child_process"
 import { tmpdir } from "node:os"
 
-// The alias follows Google's current Flash model, so a retired version can't break the app.
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest"
-const TIMEOUT_MS = 45_000
+// Helium is on Gemini's free tier. Minimal thinking keeps answers quick and saves quota.
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-helium"
+const GEMINI_THINKING = process.env.GEMINI_THINKING || "minimal"
+const GEMINI_TIMEOUT_MS = 30_000
+const CLAUDE_TIMEOUT_MS = 45_000
 
 /** Sends a prompt to the configured model. Returns null when none is set up or the call fails. */
 export async function askAI(system: string, prompt: string): Promise<string | null> {
@@ -25,8 +27,9 @@ async function askGemini(system: string, prompt: string) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { thinkingConfig: { thinkingLevel: GEMINI_THINKING } },
       }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
     },
   )
   if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 200)}`)
@@ -45,7 +48,7 @@ function askClaude(system: string, prompt: string) {
         "--no-session-persistence", "--strict-mcp-config", "--disable-slash-commands",
         "--system-prompt", system,
       ],
-      { cwd: tmpdir(), timeout: TIMEOUT_MS, windowsHide: true },
+      { cwd: tmpdir(), timeout: CLAUDE_TIMEOUT_MS, windowsHide: true },
     )
     let out = ""
     child.stdout.setEncoding("utf8").on("data", (chunk) => (out += chunk))
