@@ -4,11 +4,9 @@ A comprehensive cybersecurity platform that combines anomaly detection, steganog
 
 ## 📺 Demo Video
 
-```
-🎥 Demo videos available in Other Resources/induividual workings/
-- Main Demo: ThreatPeek.mov
-- Feature Demos: Basic scan.mp4, deepscan.mp4, reposcan.mp4, sqli.mp4, xss.mp4, etc.
-```
+[![Watch the ThreatPeek demo](docs/demo-cover.jpg)](https://jayeshrl.vercel.app/demos/threatpeek.mp4)
+
+[Watch the 74-second demo](https://jayeshrl.vercel.app/demos/threatpeek.mp4) or [try it live](https://threatpeek-lake.vercel.app). The shop scanned in the video is a test site with fake keys.
 
 ## 🌟 Overview
 
