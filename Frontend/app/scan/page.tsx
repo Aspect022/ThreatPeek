@@ -101,8 +101,12 @@ function mapCategoryToEnum(
 
 function ScanResultsContent() {
   const searchParams = useSearchParams();
-  const scannedUrl = searchParams.get("url") || "https://example.com";
+  const scannedUrl = searchParams.get("url") || searchParams.get("repositoryUrl") || "";
   const scanId = searchParams.get("scanId");
+  const scanLabel =
+    { deep: "Deep Scan", repository: "Repository Scan" }[
+      searchParams.get("scanType") ?? ""
+    ] ?? "Standard Scan";
   const [scanData, setScanData] = useState<ScanData>({ results: [] });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -168,9 +172,9 @@ function ScanResultsContent() {
     };
   }, [scanId]);
 
-  // AI Summary using Gemini API
   useEffect(() => {
-    if (!scanData || !scanData.results) return;
+    // Wait for the final results, so the AI is called once per scan.
+    if (isLoading || !scanData?.results) return;
 
     const generateAiSummary = async () => {
       setAiLoading(true);
@@ -238,7 +242,7 @@ function ScanResultsContent() {
     };
 
     generateAiSummary();
-  }, [scanData]);
+  }, [scanData, isLoading]);
 
   const callExplain = async () => {
     if (!user) {
@@ -545,20 +549,6 @@ function ScanResultsContent() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Simple Navbar */}
-      <nav className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center h-16">
-            <Link href="/" className="flex items-center">
-              <Shield className="h-8 w-8 text-blue-600 mr-2" />
-              <span className="text-gray-900 text-xl font-bold">
-                ThreatPeek
-              </span>
-            </Link>
-          </div>
-        </div>
-      </nav>
-
       {/* Main Content */}
       <div className="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
         {/* Enhanced Header */}
@@ -632,18 +622,10 @@ function ScanResultsContent() {
                 {scanData.status === "running"
                   ? "Scan In Progress..."
                   : scanData.status === "completed"
-                  ? `${
-                      scanData.scanType === "deep"
-                        ? "Deep Scan"
-                        : "Standard Scan"
-                    } Completed`
+                  ? `${scanLabel} Completed`
                   : scanData.status === "partial"
                   ? "Scan Completed with Partial Results"
-                  : `${
-                      scanData.scanType === "deep"
-                        ? "Deep Scan"
-                        : "Standard Scan"
-                    } Completed`}
+                  : `${scanLabel} Completed`}
               </span>
             </div>
             {scanData.timestamp && (

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { parseSessionCookie } from "@/lib/auth"
 
 export async function GET() {
-  const user = parseSessionCookie()
+  const user = await parseSessionCookie()
 
   // If a real session exists, return it; otherwise fall back to demo user
   if (!user) {

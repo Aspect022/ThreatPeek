@@ -85,6 +85,11 @@ class RepositoryScanner {
             'coverage/**',
             '.nyc_output/**',
             '*.min.js',
+            // Lockfiles are full of hashes that look like secrets
+            'package-lock.json',
+            'yarn.lock',
+            'pnpm-lock.yaml',
+            'poetry.lock',
             '*.bundle.js',
             'vendor/**',
             'third_party/**'

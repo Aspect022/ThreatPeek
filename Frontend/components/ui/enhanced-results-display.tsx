@@ -84,6 +84,15 @@ interface EnhancedResultsDisplayProps {
 type SortOption = "severity" | "confidence" | "category" | "title";
 type FilterOption = "all" | "critical" | "high" | "medium" | "low";
 
+/** Shows enough of a secret to recognise it, without printing the whole thing. */
+function maskEvidence({ category, evidence }: Finding) {
+  const value = evidence?.value ?? evidence?.pattern ?? "";
+  if (["files", "headers", "owasp"].includes(category)) return value;
+  if (/[<>=]/.test(value) && value.includes(" ")) return value;
+  const shown = Math.min(12, Math.floor(value.length / 3));
+  return value.slice(0, shown) + "•".repeat(Math.min(16, value.length - shown));
+}
+
 export function EnhancedResultsDisplay({
   results,
   isLoading = false,
@@ -521,10 +530,10 @@ export function EnhancedResultsDisplay({
                         {finding.evidence?.pattern && (
                           <div className="bg-gray-100 rounded p-2 mb-2">
                             <p className="text-xs text-gray-500 mb-1">
-                              Pattern Matched:
+                              Found:
                             </p>
                             <code className="text-sm font-mono text-gray-800">
-                              {finding.evidence.pattern}
+                              {maskEvidence(finding)}
                             </code>
                           </div>
                         )}

@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { askAI } from "@/lib/ai"
 
 function categorizeIssues(scanData: any) {
   let results: any[] = []
@@ -8,7 +9,7 @@ function categorizeIssues(scanData: any) {
       category.findings.map((f: any) => ({
         issue: f.type || f.title,
         severity: String(f.severity || "").toLowerCase(),
-        file: f.location?.file || f.location?.url,
+        file: f.file || f.location?.file || f.location?.url,
         matches: f.evidence ? [f.evidence.pattern || f.evidence.value] : [],
       })),
     )
@@ -23,7 +24,6 @@ function categorizeIssues(scanData: any) {
     },
     examples: results.slice(0, 30).map((r) => ({
       issue: r.issue,
-      sample: r.matches?.[0] || "Pattern matched",
       file: r.file || "N/A",
       severity: r.severity || "unknown",
     })),
@@ -44,41 +44,13 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
     const summary = categorizeIssues(body.summary)
-    const geminiApiKey = process.env.GEMINI_API_KEY
     const system =
       "Explain all issues in extremely simple, friendly language a non-technical person can understand. " +
-      "Avoid jargon. Use short sentences and real-world analogies. Focus on what could happen if unfixed."
+      "Avoid jargon. Use short sentences and real-world analogies. Focus on what could happen if unfixed. Keep it under 150 words. Write plain text without Markdown."
 
-    if (!geminiApiKey) {
-      return NextResponse.json({ text: fallbackExplain(summary) })
-    }
-
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  text: `${system}\n\nHere is the compact issue summary (JSON):\n` + JSON.stringify(summary, null, 2),
-                },
-              ],
-            },
-          ],
-        }),
-      },
-    )
-
-    if (!res.ok) {
-      const txt = await res.text()
-      return NextResponse.json({ text: fallbackExplain(summary), note: `fallback: ${txt.substring(0, 120)}...` })
-    }
-
-    const data = await res.json()
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || fallbackExplain(summary)
+    const text =
+      (await askAI(system, "Here is the compact issue summary (JSON):\n" + JSON.stringify(summary, null, 2))) ??
+      fallbackExplain(summary)
     return NextResponse.json({ text })
   } catch (e: any) {
     return NextResponse.json({ text: fallbackExplain({ totalIssues: 0, bySeverity: {} }) })

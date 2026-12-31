@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { askAI } from '@/lib/ai';
 
 function generateFallbackSummary(reportSummary: any): string {
   const { totalIssues, criticalCount, highCount, mediumCount, lowCount } = reportSummary;
@@ -64,7 +65,7 @@ function categorizeIssues(scanData: any) {
       category.findings.map((finding: any) => ({
         issue: finding.type || finding.title,
         severity: finding.severity,
-        file: finding.location?.file || finding.location?.url,
+        file: finding.file || finding.location?.file || finding.location?.url,
         matches: finding.evidence ? [finding.evidence.pattern || finding.evidence.value] : []
       }))
     );
@@ -72,8 +73,7 @@ function categorizeIssues(scanData: any) {
 
   results.forEach((result: any) => {
     const issue = result.issue.toLowerCase();
-    const sampleMatch = result.matches?.[0] || 'Pattern matched';
-    const fileName = result.file ? new URL(result.file).pathname.split('/').pop() : 'Unknown file';
+    const fileName = result.file?.split('/').pop() || 'the page';
     
     if (issue.includes('api key')) categories.apiKeys++;
     else if (issue.includes('password')) categories.passwords++;
@@ -82,9 +82,9 @@ function categorizeIssues(scanData: any) {
     else if (issue.includes('webhook')) categories.webhooks++;
     else if (issue.includes('token')) categories.tokens++;
     
-    // Add sample issues (max 3)
-    if (categories.sampleIssues.length < 3) {
-      categories.sampleIssues.push(`Found '${sampleMatch.substring(0, 20)}...' in ${fileName}`);
+    // Name each issue, but never send the secret itself to the AI
+    if (categories.sampleIssues.length < 10) {
+      categories.sampleIssues.push(`${result.issue} (${result.severity}) in ${fileName}`);
     }
   });
 
@@ -116,7 +116,7 @@ If issues are found:
 - Mention specific counts and types of vulnerabilities found
 - Explain the potential risks (data breaches, unauthorized access, etc.)
 - Provide actionable mitigation steps
-- Keep it under 200 words
+- Keep it under 120 words
 
 If no issues are found:
 - Celebrate with ✅ and congratulate the user
@@ -129,54 +129,13 @@ If no issues are found:
 - Use encouraging, positive language
 - End with a security tip or best practice
 
-Tone: Professional but friendly, security-focused, actionable.`;
+Tone: Professional but friendly, security-focused, actionable.
+Write plain text without Markdown.`;
 
-    const geminiApiKey = process.env.GEMINI_API_KEY;
-    if (!geminiApiKey) {
-      return NextResponse.json({ error: 'Missing Gemini API key' }, { status: 500 });
-    }
+    const summaryText =
+      (await askAI(systemPrompt, `Scan Results Summary: ${JSON.stringify(reportSummary, null, 2)}`)) ??
+      generateFallbackSummary(reportSummary).replaceAll('**', '');
 
-    // console.log('Calling Gemini API with data:', JSON.stringify(reportSummary, null, 2)); // Removed for production
-    
-    const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              { text: `${systemPrompt}\n\nScan Results Summary: ${JSON.stringify(reportSummary, null, 2)}` }
-            ]
-          }
-        ]
-      })
-    })
-
-    
-    // console.log('Gemini API response status:', geminiRes.status); // Removed for production
-    
-    if (!geminiRes.ok) {
-      const errorText = await geminiRes.text();
-      console.error('Gemini API error:', errorText);
-      
-      // Check if it's a quota/rate limit error
-      if (errorText.includes('quota') || errorText.includes('rate limit') || errorText.includes('overloaded')) {
-        // Return a fallback summary instead of an error
-        const fallbackSummary = generateFallbackSummary(reportSummary);
-        return NextResponse.json({ summary: fallbackSummary });
-      }
-      
-      return NextResponse.json({ error: `Gemini API error: ${errorText}` }, { status: 500 });
-    }
-    
-    const geminiData = await geminiRes.json();
-    // console.log('Gemini API response:', JSON.stringify(geminiData, null, 2)); // Removed for production
-    
-    const summaryText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text || 'No summary available.';
-    // console.log('Generated summary:', summaryText); // Removed for production
-    
     return NextResponse.json({ summary: summaryText });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });
