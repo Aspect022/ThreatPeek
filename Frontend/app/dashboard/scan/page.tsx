@@ -1,66 +1,23 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/hooks/use-auth"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ScanTypeSelector, type ScanConfig } from "@/components/ui/scan-type-selector"
+import { prepareScan } from "@/lib/scan-client"
+import { Card, CardContent } from "@/components/ui/card"
+import { ScanTypeSelector } from "@/components/ui/scan-type-selector"
 import { CheckCircle2 } from "lucide-react"
 import { DashboardTabs } from "@/components/dashboard/dashboard-tabs"
 
 export default function DashboardScanPage() {
   const router = useRouter()
   const { user, isLoading } = useAuth()
-  const [isScanning, setIsScanning] = useState(false)
 
   useEffect(() => {
     if (!isLoading && !user) {
       router.replace("/login")
     }
   }, [isLoading, user, router])
-
-  const handleScanStart = async (config: ScanConfig) => {
-    setIsScanning(true)
-    try {
-      const endpoint = "/enhanced-scan"
-      let scanTypes = ["url"]
-      if (config.scanType === "repository") scanTypes = ["repository"]
-      else if (config.scanType === "deep") scanTypes = ["url", "files", "headers", "owasp"]
-
-      const body: any = {
-        scanTypes,
-        options: {
-          timeout: 30000,
-          confidenceThreshold: 0.5,
-          ...config.options,
-        },
-      }
-
-      if (config.scanType === "repository") body.repositoryUrl = config.repositoryUrl
-      else body.url = config.url
-
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}${endpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      })
-      if (!res.ok) throw new Error("Failed to start scan")
-      const data = await res.json()
-
-      const params = new URLSearchParams({
-        scanId: data.scanId,
-        scanType: config.scanType,
-      })
-      if (config.url) params.set("url", config.url)
-      if (config.repositoryUrl) params.set("repositoryUrl", config.repositoryUrl)
-
-      router.push(`/scan?${params.toString()}`)
-    } catch (err) {
-      alert("Error starting scan. Please try again.")
-    } finally {
-      setIsScanning(false)
-    }
-  }
 
   const previousScans = [
     { type: "Normal scan", issues: 13, date: "31-08-2025", status: "completed" },
@@ -76,15 +33,10 @@ export default function DashboardScanPage() {
       </div>
 
       {/* Scan section */}
-      <Card className="mb-8">
-        <CardHeader>
-          <CardTitle className="text-balance">Scan your website for Exposed secrets & vulnerabilities</CardTitle>
-          <CardDescription>Uses the same scanners as the homepage.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ScanTypeSelector onScanStart={handleScanStart} isLoading={isScanning} />
-        </CardContent>
-      </Card>
+      <section className="mb-10">
+        <h1 className="mb-4 text-balance text-3xl font-semibold tracking-tight">Scan a website or repository</h1>
+        <ScanTypeSelector onScanStart={(config) => router.push(prepareScan(config))} />
+      </section>
 
       {/* Previous scans - centered column */}
       <section aria-labelledby="previous-scans" className="mx-auto w-full max-w-3xl">

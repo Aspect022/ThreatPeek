@@ -140,7 +140,7 @@ export default function ScanResultPage({
         } that require immediate attention. These expose sensitive credentials that could lead to data breaches.\n\n`;
       }
       if (highIssues > 0) {
-        summary += `⚠️ HIGH RISK: Detected ${highIssues} high-risk vulnerability${
+        summary += `⚠️ HIGH RISK: Detected ${highIssues} high-risk vulnerabilit${
           highIssues > 1 ? "ies" : "y"
         } that should be addressed promptly to prevent potential security compromises.\n\n`;
       }

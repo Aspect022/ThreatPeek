@@ -1,15 +1,17 @@
 import type React from "react"
 import type { Metadata, Viewport } from "next"
+import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google"
 import "./globals.css"
 import { SiteHeader } from "@/components/site-header"
+
+const sans = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-sans" })
+const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono" })
 
 // ✅ put viewport in its own export
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-  themeColor: "#1f2937",
+  themeColor: "#10131f",
 }
 
 // ✅ keep metadata clean
@@ -66,7 +68,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <head>
         <link rel="canonical" href="https://threat-peek.vercel.app/" />
         <meta
@@ -74,7 +76,7 @@ export default function RootLayout({
           content="3GE1m3-R_XNICm5gEvZhqkEecTNsIuqbwEclp3jWAAU"
         />
       </head>
-      <body>
+      <body className="font-sans antialiased">
         <SiteHeader />
         {children}
       </body>

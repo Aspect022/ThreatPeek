@@ -43,6 +43,7 @@
 # Large datasets and models
 *.csv
 *.json
+!vercel.json
 *.pkl
 *.pickle
 *.h5
@@ -152,6 +153,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!Frontend/lib/
 lib64/
 parts/
 sdist/

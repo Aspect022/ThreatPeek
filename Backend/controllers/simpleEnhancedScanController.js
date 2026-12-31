@@ -6,6 +6,7 @@
 const { SimpleScanOrchestrator } = require('../services/simpleScanOrchestrator');
 const { EnhancedPatternEngine } = require('../utils/enhancedPatternEngine');
 const { allPatterns } = require('../utils/enhancedPatternDefinitions');
+const { assertPublicTarget } = require('../utils/publicTarget');
 
 // Global orchestrator instance
 const orchestrator = new SimpleScanOrchestrator();
@@ -13,6 +14,60 @@ const orchestrator = new SimpleScanOrchestrator();
 // Initialize pattern engine
 const patternEngine = new EnhancedPatternEngine();
 patternEngine.registerPatterns(allPatterns);
+
+/** Apply default scan options, with a longer minimum timeout for repositories. */
+const withDefaults = (options, repositoryUrl) => ({
+    maxDepth: 3,
+    confidenceThreshold: 0.5,
+    includePatterns: [],
+    excludePatterns: [],
+    ...options,
+    timeout: repositoryUrl
+        ? Math.max(options.timeout || 300000, 300000)
+        : Math.max(options.timeout || 60000, 30000)
+});
+
+/**
+ * Run a scan and stream it as one JSON object per line: progress, then the result.
+ * The whole scan happens inside one request, so it also works where nothing is
+ * kept in memory between requests.
+ */
+exports.streamScan = async (req, res) => {
+    const { url, repositoryUrl, scanTypes = ['url'], options = {} } = req.body;
+    let scanId;
+    try {
+        orchestrator.validateScanRequest({ url, repositoryUrl, scanTypes });
+        if (url && process.env.VERCEL) await assertPublicTarget(url);
+        scanId = await orchestrator.startScan({
+            url,
+            repositoryUrl,
+            scanTypes,
+            options: withDefaults(options, repositoryUrl)
+        });
+    } catch (error) {
+        return res.status(400).json({ error: error.message });
+    }
+
+    res.set({ 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store, no-transform' });
+    const send = (scan) => res.write(`${JSON.stringify(scan)}\n`);
+
+    let last = '';
+    while (!res.destroyed) {
+        const { rawResults, ...scan } = orchestrator.getScanResults(scanId);
+        if (scan.status !== 'initializing' && scan.status !== 'running') {
+            send({ ...scan, finished: true });
+            break;
+        }
+        const update = JSON.stringify({ status: scan.status, progress: scan.progress });
+        if (update !== last) {
+            res.write(`${update}\n`);
+            last = update;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    orchestrator.forget(scanId);
+    res.end();
+};
 
 /**
  * Start an enhanced scan with multiple scan types
@@ -33,19 +88,7 @@ exports.startEnhancedScan = async (req, res) => {
             });
         }
 
-        // Set default options (spread user options first, then apply safe defaults)
-        const scanOptions = {
-            maxDepth: 3,
-            timeout: 60000, // 60 seconds
-            confidenceThreshold: 0.5,
-            includePatterns: [],
-            excludePatterns: [],
-            ...options, // User options
-            // Ensure minimum timeout - longer for repository scans
-            timeout: repositoryUrl ?
-                Math.max(options.timeout || 300000, 300000) : // 5 minutes for repositories
-                Math.max(options.timeout || 60000, 30000) // 30 seconds for URLs
-        };
+        const scanOptions = withDefaults(options, repositoryUrl);
 
         console.log(`[CONTROLLER] Using timeout: ${scanOptions.timeout}ms`);
 

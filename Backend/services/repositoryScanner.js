@@ -5,6 +5,7 @@
 
 const simpleGit = require('simple-git');
 const fs = require('fs-extra');
+const os = require('os');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
 const { EnhancedPatternEngine } = require('../utils/enhancedPatternEngine');
@@ -13,10 +14,16 @@ const { WorkerPool } = require('../utils/workerPool');
 const { RetryManager } = require('../utils/retryManager');
 const { ResourceManager } = require('./resourceManager');
 const { DeduplicationEngine } = require('../utils/deduplicationEngine');
+const { downloadRepository } = require('../utils/repoArchive');
+
+// Vercel has no git program, and only the system temp folder can be written to
+const onVercel = Boolean(process.env.VERCEL);
 
 class RepositoryScanner {
     constructor(options = {}) {
-        this.tempDir = path.join(__dirname, '..', 'temp', 'repos');
+        this.tempDir = onVercel
+            ? path.join(os.tmpdir(), 'repos')
+            : path.join(__dirname, '..', 'temp', 'repos');
         this.maxRepoSize = 500 * 1024 * 1024; // 500MB limit
         this.cloneTimeout = 300000; // 5 minutes
         this.scanTimeout = 600000; // 10 minutes
@@ -59,7 +66,8 @@ class RepositoryScanner {
         this.patternEngine.registerPatterns(enhancedPatternDefinitions.allPatterns);
 
         // Initialize worker pool for parallel processing
-        this.workerPool = new WorkerPool({
+        // (not on Vercel, where a function has one processor and files are scanned in turn)
+        this.workerPool = onVercel ? null : new WorkerPool({
             maxWorkers: Math.min(require('os').cpus().length, 4),
             workerScript: path.join(__dirname, '..', 'utils', 'scanWorker.js')
         });
@@ -512,8 +520,9 @@ class RepositoryScanner {
 
             // Perform the clone with retry logic and timeout
             await this.retryManager.executeWithRetry(async () => {
-                const git = simpleGit();
-                const clonePromise = git.clone(repoInfo.cloneUrl, clonePath, cloneOptions);
+                const clonePromise = onVercel
+                    ? downloadRepository(repoInfo, clonePath, branch)
+                    : simpleGit().clone(repoInfo.cloneUrl, clonePath, cloneOptions);
 
                 const timeoutPromise = new Promise((_, reject) => {
                     setTimeout(() => reject(new Error('Clone operation timed out')), this.cloneTimeout);
@@ -536,8 +545,9 @@ class RepositoryScanner {
             });
 
             // Verify clone was successful
-            const clonedGit = simpleGit(clonePath);
-            await clonedGit.status(); // This will throw if not a valid git repo
+            if (!onVercel) {
+                await simpleGit(clonePath).status(); // This will throw if not a valid git repo
+            }
 
             // Check repository size after cloning
             const repoSize = await this.getDirectorySize(clonePath);
@@ -584,6 +594,11 @@ class RepositoryScanner {
                 await fs.remove(clonePath);
             } catch (cleanupError) {
                 console.warn(`Failed to cleanup failed clone: ${cleanupError.message}`);
+            }
+
+            // Without git there is no access check first, so explain a missing repository here
+            if (onVercel) {
+                throw this.handleRepositoryAccessError(error.originalError || error, repoInfo).error;
             }
 
             // Re-throw the error if it's already a structured error
@@ -638,7 +653,7 @@ class RepositoryScanner {
         let filesScanned = 0;
         const allFindings = [];
 
-        if (useParallelProcessing && totalFiles > 5) {
+        if (this.workerPool && useParallelProcessing && totalFiles > 5) {
             // Use parallel processing for multiple files
             console.log(`🔄 Scanning ${totalFiles} files using parallel processing`);
 
@@ -755,7 +770,7 @@ class RepositoryScanner {
             filesScanned,
             totalFiles: fileCounts.total,
             scannableFiles: fileCounts.scannable,
-            parallelProcessingUsed: useParallelProcessing && totalFiles > 5,
+            parallelProcessingUsed: Boolean(this.workerPool) && useParallelProcessing && totalFiles > 5,
             deduplicationStats
         };
     }
@@ -1377,10 +1392,12 @@ class RepositoryScanner {
 
             // Check accessibility
             if (onProgress) onProgress(10);
-            const accessCheck = await this.checkRepositoryAccessibility(repoInfo);
+            if (!onVercel) {
+                const accessCheck = await this.checkRepositoryAccessibility(repoInfo);
 
-            if (!accessCheck.accessible) {
-                throw accessCheck.error;
+                if (!accessCheck.accessible) {
+                    throw accessCheck.error;
+                }
             }
 
             // Clone repository

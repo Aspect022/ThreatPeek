@@ -4,16 +4,19 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
-// Import log monitor
-const logMonitor = require('./utils/logMonitor');
+// Vercel runs this app as a function: no background work, and only /tmp can be written to.
+const onVercel = Boolean(process.env.VERCEL);
+if (onVercel) {
+  require('./utils/publicTarget').onlyScanPublicTargets();
+}
 
 const scanRoutes = require('./routes/scan');
 const enhancedScanRoutes = require('./routes/enhancedScan');
-const webhookRoutes = require('./routes/webhook');
-const stegoshieldRoutes = require('./routes/stegoshield');
-const webhookHistoryRoutes = require('./routes/webhookHistory');
 
 const app = express();
+
+// Read the visitor's address from the host's proxy, so rate limits apply per visitor
+if (onVercel) app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3001;
 
 // Production environment check
@@ -31,7 +34,8 @@ const allowedOrigins = [
   process.env.FRONTEND_URL // Allow dynamic frontend URL from env
 ].filter(Boolean); // Remove undefined values
 
-app.use(cors({
+// On Vercel the website and this API share one address, so no other site needs access
+if (!onVercel) app.use(cors({
   origin: function (origin, callback) {
     // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
@@ -62,23 +66,25 @@ app.use(limiter);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Routes - More specific routes first to avoid conflicts
-app.use('/api/webhook', webhookRoutes);
-app.use('/api/webhook-history', webhookHistoryRoutes);
-app.use('/api/enhanced-scan', enhancedScanRoutes);
-app.use('/api', stegoshieldRoutes);
-app.use('/api', scanRoutes);
-
 // Health check endpoint
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'OK',
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV || 'development',
-    version: '1.0.0',
-    logMonitor: logMonitor.getStatus()
+    version: '1.0.0'
   });
 });
+
+// Routes - More specific routes first to avoid conflicts
+app.use('/api/enhanced-scan', enhancedScanRoutes);
+if (!onVercel) {
+  // These store files on disk or need the local StegoShield service
+  app.use('/api/webhook', require('./routes/webhook'));
+  app.use('/api/webhook-history', require('./routes/webhookHistory'));
+  app.use('/api', require('./routes/stegoshield'));
+}
+app.use('/api', scanRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
@@ -100,19 +106,25 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Endpoint not found' });
 });
 
-const server = app.listen(PORT, () => {
-  console.log(`🚀 ThreatPeek Backend running on port ${PORT}`);
+if (!onVercel) {
+  const logMonitor = require('./utils/logMonitor');
 
-  // Start log monitoring
-  logMonitor.startMonitoring();
-});
+  const server = app.listen(PORT, () => {
+    console.log(`🚀 ThreatPeek Backend running on port ${PORT}`);
 
-// Graceful shutdown
-process.on('SIGINT', () => {
-  console.log('\n🛑 Shutting down server...');
-  logMonitor.stopMonitoring();
-  server.close(() => {
-    console.log('✅ Server closed');
-    process.exit(0);
+    // Start log monitoring
+    logMonitor.startMonitoring();
   });
-});
+
+  // Graceful shutdown
+  process.on('SIGINT', () => {
+    console.log('\n🛑 Shutting down server...');
+    logMonitor.stopMonitoring();
+    server.close(() => {
+      console.log('✅ Server closed');
+      process.exit(0);
+    });
+  });
+}
+
+module.exports = app;

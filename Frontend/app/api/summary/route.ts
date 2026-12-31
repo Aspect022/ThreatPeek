@@ -5,7 +5,7 @@ function generateFallbackSummary(reportSummary: any): string {
   const { totalIssues, criticalCount, highCount, mediumCount, lowCount } = reportSummary;
   
   if (totalIssues === 0) {
-    return `✅ Excellent! ThreatPeek's scan found no security vulnerabilities in your system. Your security posture is strong!
+    return `Excellent! ThreatPeek's scan found no security vulnerabilities in your system. Your security posture is strong!
 
 To further enhance your security, consider implementing these advanced practices:
 
@@ -19,11 +19,11 @@ Keep up the great work! Remember to run regular scans and maintain strong securi
   let summary = '';
   
   if (criticalCount > 0) {
-    summary += `🚨 CRITICAL ALERT: Found ${criticalCount} critical security issue${criticalCount > 1 ? 's' : ''} requiring immediate attention!\n\n`;
+    summary += `Found ${criticalCount} critical security issue${criticalCount > 1 ? 's' : ''} requiring immediate attention!\n\n`;
   } else if (highCount > 0) {
-    summary += `⚠️ HIGH RISK: Detected ${highCount} high-risk vulnerability${highCount > 1 ? 'ies' : 'y'} that should be addressed promptly.\n\n`;
+    summary += `Found ${highCount} high-risk vulnerabilit${highCount > 1 ? 'ies' : 'y'} that should be addressed promptly.\n\n`;
   } else {
-    summary += `📋 SECURITY REVIEW: Found ${totalIssues} security issue${totalIssues > 1 ? 's' : ''} to address.\n\n`;
+    summary += `Found ${totalIssues} security issue${totalIssues > 1 ? 's' : ''} to address.\n\n`;
   }
 
   summary += `**Issue Breakdown:**\n`;
@@ -38,7 +38,7 @@ Keep up the great work! Remember to run regular scans and maintain strong securi
   summary += `3. Implement proper access controls\n`;
   summary += `4. Regular security monitoring and updates\n\n`;
 
-  summary += `💡 **Tip:** Use the detailed findings below to prioritize your security improvements.`;
+  summary += `Use the detailed findings below to prioritize your security improvements.`;
 
   return summary;
 }
@@ -112,14 +112,14 @@ export async function POST(req: NextRequest) {
     const systemPrompt = `You are ThreatPeek's AI security analyst. Write a concise, professional security assessment based on the scan results.
 
 If issues are found:
-- Start with an emoji alert (🚨 for critical, ⚠️ for high risk, 📋 for medium/low)
+- Open with the most serious risk, not a title
 - Mention specific counts and types of vulnerabilities found
 - Explain the potential risks (data breaches, unauthorized access, etc.)
 - Provide actionable mitigation steps
 - Keep it under 120 words
 
 If no issues are found:
-- Celebrate with ✅ and congratulate the user
+- Congratulate the user
 - Suggest 2-3 creative, advanced security practices:
   * CSP (Content Security Policy) headers
   * Subresource Integrity (SRI)
@@ -130,7 +130,7 @@ If no issues are found:
 - End with a security tip or best practice
 
 Tone: Professional but friendly, security-focused, actionable.
-Write plain text without Markdown.`;
+Write plain text without Markdown or emoji.`;
 
     const summaryText =
       (await askAI(systemPrompt, `Scan Results Summary: ${JSON.stringify(reportSummary, null, 2)}`)) ??

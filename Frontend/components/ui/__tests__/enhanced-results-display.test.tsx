@@ -107,24 +107,12 @@ const mockResults: ScanResultCategory[] = [
 ];
 
 describe("EnhancedResultsDisplay", () => {
-  it("renders summary statistics correctly", () => {
-    render(<EnhancedResultsDisplay results={mockResults} />);
-
-    expect(screen.getByText("Total Issues")).toBeInTheDocument();
-    expect(screen.getByText("High Risk")).toBeInTheDocument();
-    expect(screen.getByText("Categories")).toBeInTheDocument();
-
-    // Check that we have the critical count in the summary
-    const criticalElements = screen.getAllByText("Critical");
-    expect(criticalElements.length).toBeGreaterThan(0);
-  });
-
   it("displays all category sections", () => {
     render(<EnhancedResultsDisplay results={mockResults} />);
 
-    expect(screen.getByText("Secret Detection")).toBeInTheDocument();
-    expect(screen.getByText("Security Headers")).toBeInTheDocument();
-    expect(screen.getByText("Exposed Files")).toBeInTheDocument();
+    expect(screen.getByText("Keys and passwords")).toBeInTheDocument();
+    expect(screen.getByText("Security headers")).toBeInTheDocument();
+    expect(screen.getByText("Exposed files")).toBeInTheDocument();
   });
 
   it("shows findings when category is expanded", async () => {
@@ -134,8 +122,6 @@ describe("EnhancedResultsDisplay", () => {
     // Secrets category should be expanded by default
     expect(screen.getByText("Exposed AWS API Key")).toBeInTheDocument();
 
-    // Click on headers category to expand it
-    await user.click(screen.getByText("Security Headers"));
     expect(
       screen.getByText("Missing X-Frame-Options Header")
     ).toBeInTheDocument();
@@ -155,37 +141,12 @@ describe("EnhancedResultsDisplay", () => {
     expect(screen.getByText("1 of 3 findings")).toBeInTheDocument();
   });
 
-  it("has severity filter controls", () => {
+  it("has labelled filter and sort controls", () => {
     render(<EnhancedResultsDisplay results={mockResults} />);
 
-    // Should have filter controls section
-    expect(screen.getByText("Filter & Search Results")).toBeInTheDocument();
-  });
-
-  it("has category filter controls", () => {
-    render(<EnhancedResultsDisplay results={mockResults} />);
-
-    // Should have category filter label
-    expect(screen.getByText("Category")).toBeInTheDocument();
-  });
-
-  it("has sort controls", () => {
-    render(<EnhancedResultsDisplay results={mockResults} />);
-
-    // Should have sort by label
-    expect(screen.getByText("Sort By")).toBeInTheDocument();
-  });
-
-  it('toggles "Critical & High Only" filter', async () => {
-    const user = userEvent.setup();
-    render(<EnhancedResultsDisplay results={mockResults} />);
-
-    // Click the "Critical & High Only" button
-    const criticalHighButton = screen.getByText("Critical & High Only");
-    await user.click(criticalHighButton);
-
-    // Should show only critical and high findings (2 out of 3)
-    expect(screen.getByText("2 of 3 findings")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Severity" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Category" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Sort by" })).toBeInTheDocument();
   });
 
   it("displays confidence scores when findings are expanded", async () => {
@@ -193,23 +154,21 @@ describe("EnhancedResultsDisplay", () => {
     render(<EnhancedResultsDisplay results={mockResults} />);
 
     // Secrets category should be expanded by default, so we should see confidence scores
-    expect(screen.getByText("90% confidence")).toBeInTheDocument();
+    expect(screen.getByText("90% sure")).toBeInTheDocument();
   });
 
-  it("shows severity badges with correct styling", () => {
+  it("labels each finding with its severity", () => {
     render(<EnhancedResultsDisplay results={mockResults} />);
 
-    // Get the severity badge from within the findings (not the summary stats)
-    const criticalBadges = screen.getAllByText("Critical");
-    // The second one should be the badge in the finding
-    expect(criticalBadges[1]).toHaveClass("bg-red-100", "text-red-800");
+    expect(screen.getByText("Critical")).toHaveClass("text-white");
+    expect(screen.getByText("Medium")).toBeInTheDocument();
   });
 
-  it("displays evidence patterns when available", () => {
+  it("shows only part of a secret", () => {
     render(<EnhancedResultsDisplay results={mockResults} />);
 
-    // Should show the AWS API key pattern
-    expect(screen.getByText("AKIA[0-9A-Z]{16}")).toBeInTheDocument();
+    expect(screen.getByText("AKIAIO••••••••••••••")).toBeInTheDocument();
+    expect(screen.queryByText("AKIAIOSFODNN7EXAMPLE")).not.toBeInTheDocument();
   });
 
   it("shows file locations when available", () => {
@@ -223,8 +182,6 @@ describe("EnhancedResultsDisplay", () => {
     const user = userEvent.setup();
     render(<EnhancedResultsDisplay results={mockResults} />);
 
-    // Expand headers category to see the URL
-    await user.click(screen.getByText("Security Headers"));
     expect(screen.getByText("https://example.com")).toBeInTheDocument();
   });
 
@@ -246,45 +203,21 @@ describe("EnhancedResultsDisplay", () => {
     expect(
       screen.getByText("No findings match your filters")
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Try adjusting your search terms or filters to see more results."
-      )
-    ).toBeInTheDocument();
   });
 
   it("expands and collapses categories correctly", async () => {
     const user = userEvent.setup();
     render(<EnhancedResultsDisplay results={mockResults} />);
 
-    // Headers category should be collapsed initially
-    expect(
-      screen.queryByText("Missing X-Frame-Options Header")
-    ).not.toBeInTheDocument();
-
-    // Click to expand
-    await user.click(screen.getByText("Security Headers"));
+    // Categories start open
     expect(
       screen.getByText("Missing X-Frame-Options Header")
     ).toBeInTheDocument();
 
     // Click to collapse
-    await user.click(screen.getByText("Security Headers"));
+    await user.click(screen.getByText("Security headers"));
     expect(
       screen.queryByText("Missing X-Frame-Options Header")
     ).not.toBeInTheDocument();
-  });
-
-  it("displays category icons correctly", () => {
-    render(<EnhancedResultsDisplay results={mockResults} />);
-
-    // Check that category sections have appropriate icons (we can't easily test the specific icons, but we can check they exist)
-    const secretsSection = screen.getByText("Secret Detection").closest("div");
-    const headersSection = screen.getByText("Security Headers").closest("div");
-    const filesSection = screen.getByText("Exposed Files").closest("div");
-
-    expect(secretsSection).toBeInTheDocument();
-    expect(headersSection).toBeInTheDocument();
-    expect(filesSection).toBeInTheDocument();
   });
 });

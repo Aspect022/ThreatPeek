@@ -13,17 +13,16 @@ describe("ScanTypeSelector", () => {
   it("renders all scan type options", () => {
     render(<ScanTypeSelector onScanStart={mockOnScanStart} />);
 
-    expect(screen.getByText("URL Scan")).toBeInTheDocument();
-    expect(screen.getByText("Repository Scan")).toBeInTheDocument();
-    expect(screen.getByText("Deep Scan")).toBeInTheDocument();
-    expect(screen.getByText("Recommended")).toBeInTheDocument();
+    expect(screen.getByText("Quick scan")).toBeInTheDocument();
+    expect(screen.getByText("Repository")).toBeInTheDocument();
+    expect(screen.getByText("Deep scan")).toBeInTheDocument();
   });
 
   it("defaults to URL scan type", () => {
     render(<ScanTypeSelector onScanStart={mockOnScanStart} />);
 
     // URL scan should be selected by default - check for Target URL input
-    expect(screen.getByLabelText("Target URL")).toBeInTheDocument();
+    expect(screen.getByLabelText("Website URL")).toBeInTheDocument();
     expect(screen.queryByLabelText("Repository URL")).not.toBeInTheDocument();
   });
 
@@ -32,7 +31,7 @@ describe("ScanTypeSelector", () => {
     render(<ScanTypeSelector onScanStart={mockOnScanStart} />);
 
     // Click on Repository Scan
-    await user.click(screen.getByText("Repository Scan"));
+    await user.click(screen.getByText("Repository"));
 
     // Repository input should appear
     expect(screen.getByLabelText("Repository URL")).toBeInTheDocument();
@@ -45,7 +44,7 @@ describe("ScanTypeSelector", () => {
     const user = userEvent.setup();
     render(<ScanTypeSelector onScanStart={mockOnScanStart} />);
 
-    const urlInput = screen.getByLabelText("Target URL");
+    const urlInput = screen.getByLabelText("Website URL");
 
     // Test invalid URL
     await user.type(urlInput, "invalid-url");
@@ -66,7 +65,7 @@ describe("ScanTypeSelector", () => {
     render(<ScanTypeSelector onScanStart={mockOnScanStart} />);
 
     // Switch to repository scan
-    await user.click(screen.getByText("Repository Scan"));
+    await user.click(screen.getByText("Repository"));
 
     const repoInput = screen.getByLabelText("Repository URL");
 
@@ -96,21 +95,20 @@ describe("ScanTypeSelector", () => {
     render(<ScanTypeSelector onScanStart={mockOnScanStart} />);
 
     // Advanced options should not be visible initially
-    expect(screen.queryByText("Detection Types")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Secrets")).not.toBeInTheDocument();
 
     // Toggle advanced options
-    const advancedToggle = screen.getByRole("switch", {
-      name: /advanced options/i,
+    const advancedToggle = screen.getByRole("button", {
+      name: /options/i,
     });
     await user.click(advancedToggle);
 
     // Advanced options should now be visible
-    expect(screen.getByText("Detection Types")).toBeInTheDocument();
-    expect(screen.getByText("Performance Settings")).toBeInTheDocument();
-    expect(screen.getByLabelText("Secret Detection")).toBeInTheDocument();
-    expect(screen.getByLabelText("File Detection")).toBeInTheDocument();
-    expect(screen.getByLabelText("Security Headers")).toBeInTheDocument();
-    expect(screen.getByLabelText("OWASP Checks")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Minimum confidence/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Secrets")).toBeInTheDocument();
+    expect(screen.getByLabelText("Exposed files")).toBeInTheDocument();
+    expect(screen.getByLabelText("Security headers")).toBeInTheDocument();
+    expect(screen.getByLabelText("OWASP checks")).toBeInTheDocument();
   });
 
   it("calls onScanStart with correct config for URL scan", async () => {
@@ -118,11 +116,11 @@ describe("ScanTypeSelector", () => {
     render(<ScanTypeSelector onScanStart={mockOnScanStart} />);
 
     // Enter URL
-    const urlInput = screen.getByLabelText("Target URL");
+    const urlInput = screen.getByLabelText("Website URL");
     await user.type(urlInput, "https://example.com");
 
     // Click scan button
-    const scanButton = screen.getByRole("button", { name: /start url scan/i });
+    const scanButton = screen.getByRole("button", { name: /start scan/i });
     await user.click(scanButton);
 
     expect(mockOnScanStart).toHaveBeenCalledWith({
@@ -145,7 +143,7 @@ describe("ScanTypeSelector", () => {
     render(<ScanTypeSelector onScanStart={mockOnScanStart} />);
 
     // Switch to repository scan
-    await user.click(screen.getByText("Repository Scan"));
+    await user.click(screen.getByText("Repository"));
 
     // Enter repository URL
     const repoInput = screen.getByLabelText("Repository URL");
@@ -153,7 +151,7 @@ describe("ScanTypeSelector", () => {
 
     // Click scan button
     const scanButton = screen.getByRole("button", {
-      name: /start repository scan/i,
+      name: /start scan/i,
     });
     await user.click(scanButton);
 
@@ -177,14 +175,14 @@ describe("ScanTypeSelector", () => {
     render(<ScanTypeSelector onScanStart={mockOnScanStart} />);
 
     // Switch to deep scan
-    await user.click(screen.getByText("Deep Scan"));
+    await user.click(screen.getByText("Deep scan"));
 
     // Enter URL
-    const urlInput = screen.getByLabelText("Target URL");
+    const urlInput = screen.getByLabelText("Website URL");
     await user.type(urlInput, "https://example.com");
 
     // Click scan button
-    const scanButton = screen.getByRole("button", { name: /start deep scan/i });
+    const scanButton = screen.getByRole("button", { name: /start scan/i });
     await user.click(scanButton);
 
     expect(mockOnScanStart).toHaveBeenCalledWith({
@@ -207,11 +205,11 @@ describe("ScanTypeSelector", () => {
     render(<ScanTypeSelector onScanStart={mockOnScanStart} />);
 
     // Enter invalid URL
-    const urlInput = screen.getByLabelText("Target URL");
+    const urlInput = screen.getByLabelText("Website URL");
     await user.type(urlInput, "invalid-url");
 
     // Try to click scan button
-    const scanButton = screen.getByRole("button", { name: /start url scan/i });
+    const scanButton = screen.getByRole("button", { name: /start scan/i });
     await user.click(scanButton);
 
     // Should show error and not call onScanStart
@@ -224,7 +222,7 @@ describe("ScanTypeSelector", () => {
     render(<ScanTypeSelector onScanStart={mockOnScanStart} />);
 
     // Switch to repository scan
-    await user.click(screen.getByText("Repository Scan"));
+    await user.click(screen.getByText("Repository"));
 
     // Enter invalid repository URL
     const repoInput = screen.getByLabelText("Repository URL");
@@ -232,7 +230,7 @@ describe("ScanTypeSelector", () => {
 
     // Try to click scan button
     const scanButton = screen.getByRole("button", {
-      name: /start repository scan/i,
+      name: /start scan/i,
     });
     await user.click(scanButton);
 
@@ -246,9 +244,8 @@ describe("ScanTypeSelector", () => {
   it("disables scan button when loading", () => {
     render(<ScanTypeSelector onScanStart={mockOnScanStart} isLoading={true} />);
 
-    const scanButton = screen.getByRole("button", { name: /scanning/i });
+    const scanButton = screen.getByRole("button", { name: /starting/i });
     expect(scanButton).toBeDisabled();
-    expect(screen.getByText("Scanning...")).toBeInTheDocument();
   });
 
   it("updates advanced options correctly", async () => {
@@ -256,20 +253,20 @@ describe("ScanTypeSelector", () => {
     render(<ScanTypeSelector onScanStart={mockOnScanStart} />);
 
     // Toggle advanced options
-    const advancedToggle = screen.getByRole("switch", {
-      name: /advanced options/i,
+    const advancedToggle = screen.getByRole("button", {
+      name: /options/i,
     });
     await user.click(advancedToggle);
 
     // Toggle off secret detection
-    const secretToggle = screen.getByLabelText("Secret Detection");
+    const secretToggle = screen.getByLabelText("Secrets");
     await user.click(secretToggle);
 
     // Enter URL and scan
-    const urlInput = screen.getByLabelText("Target URL");
+    const urlInput = screen.getByLabelText("Website URL");
     await user.type(urlInput, "https://example.com");
 
-    const scanButton = screen.getByRole("button", { name: /start url scan/i });
+    const scanButton = screen.getByRole("button", { name: /start scan/i });
     await user.click(scanButton);
 
     expect(mockOnScanStart).toHaveBeenCalledWith({

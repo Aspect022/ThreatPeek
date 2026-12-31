@@ -13,7 +13,8 @@ class SimpleScanOrchestrator extends EventEmitter {
         this.scanResults = new Map();
         this.scanProgress = new Map();
         this.scanErrors = new Map();
-        this.scanTimeout = 600000; // 10 minutes
+        // 10 minutes, or just under the 5 minute limit of a Vercel function
+        this.scanTimeout = process.env.VERCEL ? 270000 : 600000;
 
         // Deduplication engines per scan
         this.deduplicationEngines = new Map();
@@ -621,6 +622,17 @@ class SimpleScanOrchestrator extends EventEmitter {
 
         this.emit('scanCancelled', { scanId });
         return true;
+    }
+
+    /**
+     * Drop everything kept for a scan, stopping it first if it is still running
+     * @param {string} scanId - Scan identifier
+     */
+    forget(scanId) {
+        this.cancelScan(scanId);
+        this.scanProgress.delete(scanId);
+        this.scanResults.delete(scanId);
+        this.scanErrors.delete(scanId);
     }
 
     /**

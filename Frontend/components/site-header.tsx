@@ -20,47 +20,40 @@ export function SiteHeader() {
   const router = useRouter()
 
   return (
-    <nav className="bg-gray-900 border-b border-gray-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <nav className="bg-foreground">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex justify-between items-center h-16">
           <Link href="/" className="flex items-center">
             <div className="flex-shrink-0 flex items-center">
-              <Shield className="h-8 w-8 text-blue-400 mr-2" />
-              <span className="text-white text-xl font-bold">ThreatPeek</span>
+              <Shield className="mr-2 h-7 w-7 text-white" />
+              <span className="text-xl font-semibold tracking-tight text-white">ThreatPeek</span>
             </div>
           </Link>
 
-          <div className="hidden md:flex items-center gap-4 text-gray-300">
-            <Link href="#about" className="hover:text-white">
-              About
-            </Link>
-            <Link href="#docs" className="hover:text-white">
-              Docs
-            </Link>
-            <Link href="#blogs" className="hover:text-white">
-              Blogs
-            </Link>
-            <Link href="#contact" className="hover:text-white">
-              Contact
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-5 text-sm font-medium">
+            <a href="https://github.com/Aspect022/ThreatPeek" className="text-white/75 hover:text-white">
+              GitHub
+            </a>
+            {!isLoading && user && (
+              <Link href="/dashboard/scan" className="text-white/75 hover:text-white">
+                Dashboard
+              </Link>
+            )}
             {!isLoading && !user && (
               <Button
                 variant="outline"
-                className="bg-transparent border-gray-600 text-white hover:bg-gray-800"
+                className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
                 onClick={() => router.push("/login")}
               >
-                Login / Sign up
+                Log in
               </Button>
             )}
             {!isLoading && user && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button aria-label="Open profile menu" className="inline-flex items-center focus:outline-none">
-                    <Avatar className="h-9 w-9 ring-1 ring-gray-700">
-                      <AvatarFallback className="bg-blue-600 text-white">
+                  <button aria-label="Open profile menu" className="inline-flex items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                    <Avatar className="h-9 w-9 ring-1 ring-white/30">
+                      <AvatarFallback className="bg-primary text-white">
                         {(user.name || user.email || "?").charAt(0).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>

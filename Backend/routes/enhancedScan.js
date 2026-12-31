@@ -10,6 +10,9 @@ const enhancedScanController = require('../controllers/simpleEnhancedScanControl
 // POST /api/enhanced-scan - Start enhanced scan with multiple scan types
 router.post('/', enhancedScanController.startEnhancedScan);
 
+// POST /api/enhanced-scan/stream - Run a scan and stream its progress and results
+router.post('/stream', enhancedScanController.streamScan);
+
 // GET /api/enhanced-scan/types - Get available scan types and configurations
 router.get('/types', enhancedScanController.getScanTypes);
 
