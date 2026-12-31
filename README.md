@@ -4,10 +4,8 @@ A comprehensive cybersecurity platform that combines anomaly detection, steganog
 
 ## 📺 Demo Video
 
-<!-- Embed your demo video here from the Other Resources folder -->
-<!-- Replace with your video URL or embed code -->
 ```
-🎥 Demo videos available in /Other Resources/individual workings/
+🎥 Demo videos available in Other Resources/induividual workings/
 - Main Demo: ThreatPeek.mov
 - Feature Demos: Basic scan.mp4, deepscan.mp4, reposcan.mp4, sqli.mp4, xss.mp4, etc.
 ```
