@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    return [{ source: '/dashboard/:page(logs|alerts|advance)', destination: '/logwatch', permanent: false }]
+  },
   eslint: {
     ignoreDuringBuilds: true,
   },

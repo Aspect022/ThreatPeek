@@ -32,8 +32,8 @@ ThreatPeek/
 ## 🚀 Key Features
 
 ### 🔍 Threat Detection
-- **Machine Learning Anomaly Detection**: Advanced ML models using Random Forest and Isolation Forest algorithms
-- **Steganography Analysis**: Detect hidden content in images using specialized algorithms
+- **LogWatch** ([try it](https://threatpeek-lake.vercel.app/logwatch)): learns normal traffic from an Nginx or Apache log with an isolation forest, then flags visitors who act differently and says why. Runs in the browser
+- **StegoShield** ([try it](https://threatpeek-lake.vercel.app/stegoshield)): finds text hidden in pictures: writing in nearly the same colour, writing that appears when the picture shrinks, messages in the pixel values, and notes in the file. Runs in the browser
 - **Multi-vector Scanning**: Support for XSS, SQL injection, and repository scanning
 - **Real-time Monitoring**: Continuous threat assessment and monitoring
 
@@ -54,6 +54,12 @@ ThreatPeek/
 - **Microservices Architecture**: Scalable and maintainable component design
 - **Docker Support**: Containerized deployment options
 - **Comprehensive Logging**: Detailed audit trails and monitoring
+
+### How well LogWatch does
+
+`cd Frontend && pnpm test` runs it on a made-up log of a coffee shop: 3,293 requests, 250 customers and four attackers (password guessing, a search for private files, SQL injection, copying the whole site). It finds all four and flags none of the 293 ordinary visits after the learning period. This is a small synthetic log, so expect false alarms on a real one.
+
+The notebook in `AnomolyDetection/` is the earlier experiment with Random Forest and Isolation Forest on labelled events.
 
 ## 🏃‍♂️ Quick Start
 

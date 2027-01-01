@@ -16,7 +16,7 @@ export const viewport: Viewport = {
 
 // ✅ keep metadata clean
 export const metadata: Metadata = {
-  metadataBase: new URL("https://threat-peek.vercel.app"),
+  metadataBase: new URL("https://threatpeek-lake.vercel.app"),
   title: "ThreatPeek - AI-Powered Threat Detection at a Glance",
   description:
     "Advanced security scanner that detects exposed API keys, secrets, and vulnerabilities in web applications using AI-powered analysis. Protect your applications from security threats.",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://threat-peek.vercel.app/",
+    url: "https://threatpeek-lake.vercel.app/",
     title: "ThreatPeek - AI-Powered Threat Detection at a Glance",
     description:
       "Advanced security scanner that detects exposed API keys, secrets, and vulnerabilities in web applications using AI-powered analysis.",
@@ -70,7 +70,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <head>
-        <link rel="canonical" href="https://threat-peek.vercel.app/" />
+        <link rel="canonical" href="https://threatpeek-lake.vercel.app/" />
         <meta
           name="google-site-verification"
           content="3GE1m3-R_XNICm5gEvZhqkEecTNsIuqbwEclp3jWAAU"

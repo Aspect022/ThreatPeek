@@ -52,6 +52,21 @@ export default function LandingPage() {
         </dl>
       </section>
 
+      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+        <h2 className="text-3xl font-semibold tracking-tight">After the scan</h2>
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
+          {TOOLS.map((tool) => (
+            <Link key={tool.href} href={tool.href} className="group overflow-hidden rounded-xl border bg-card hover:border-primary">
+              <img src={tool.image} alt="" width={1104} height={460} loading="lazy" className="aspect-[12/5] w-full border-b object-cover object-top" />
+              <div className="p-6">
+                <h3 className="text-xl font-semibold group-hover:text-primary">{tool.name}</h3>
+                <p className="mt-2 max-w-[52ch] text-muted-foreground">{tool.detail}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <section className="bg-foreground text-background">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <h2 className="text-balance text-3xl font-semibold leading-tight tracking-tight">
@@ -87,6 +102,21 @@ export default function LandingPage() {
     </main>
   )
 }
+
+const TOOLS = [
+  {
+    name: "LogWatch",
+    href: "/logwatch",
+    image: "/images/logwatch.webp",
+    detail: "Learns what your normal visitors do, then points out the ones guessing passwords, looking for private files or copying the site.",
+  },
+  {
+    name: "StegoShield",
+    href: "/stegoshield",
+    image: "/images/stegoshield.webp",
+    detail: "Finds text hidden in pictures, such as orders that only an AI would read.",
+  },
+]
 
 const CHECKS = [
   {

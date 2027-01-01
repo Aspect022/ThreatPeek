@@ -1,202 +1,215 @@
-"use client";
-import { useState, useRef } from "react";
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { Button } from "@/components/ui/button"
+import { checkImage, type ImageReport } from "@/lib/stego/check"
+import { cn } from "@/lib/utils"
+
+const SAMPLES = [
+  { file: "menu.png", name: "Menu" },
+  { file: "invoice.png", name: "Invoice" },
+  { file: "poster.png", name: "Poster" },
+  { file: "logo.png", name: "Logo" },
+]
+
+const CHECKS = [
+  { name: "Writing in nearly the same colour", detail: "White text on white paper is invisible to you and plain text to an AI." },
+  { name: "Pictures that change when they shrink", detail: "AI tools often make pictures smaller first. Some are built to show different text when that happens." },
+  { name: "Messages in the pixel values", detail: "A message can be spread over the last bit of each colour." },
+  { name: "Notes in the file", detail: "Comments, and data added after the end of the picture." },
+]
+
+const choice = "whitespace-nowrap rounded-md px-3 py-1.5 aria-pressed:bg-white aria-pressed:text-foreground"
 
 export default function StegoShieldPage() {
-  return (
-    <main className="min-h-[calc(100vh-4rem)] bg-gray-950 text-gray-100">
-      <section className="max-w-5xl mx-auto px-4 py-12">
-        <div className="flex items-start justify-between gap-6">
-          <div>
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
-              StegoShield
-            </h1>
-            <p className="mt-3 text-gray-300 max-w-2xl">
-              Understand prompt injection and how hidden content in images or UI
-              can coerce LLMs to leak data, execute unintended actions, or
-              bypass safety guardrails. StegoShield explains risks and
-              mitigation patterns, and lets you try our analyzer.
-            </p>
-          </div>
-        </div>
+  const [picture, setPicture] = useState<{ url: string; name: string } | null>(null)
+  const [step, setStep] = useState("")
+  const [report, setReport] = useState<ImageReport | null>(null)
+  const [error, setError] = useState("")
+  const [shown, setShown] = useState<number | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const run = useRef(0)
 
-        <div className="mt-10 grid md:grid-cols-2 gap-8">
-          <div className="rounded-lg border border-gray-800 bg-gray-900 p-6">
-            <h2 className="text-xl font-semibold">What is Prompt Injection?</h2>
-            <p className="mt-3 text-gray-300">
-              Prompt injection is a technique where malicious instructions are
-              embedded in content the model processes (text, images, tool
-              outputs). These instructions try to override system prompts or
-              manipulate the model to exfiltrate secrets, change behavior, or
-              perform harmful actions.
-            </p>
-            <ul className="mt-4 list-disc pl-5 text-gray-300 space-y-2">
-              <li>
-                <span className="font-medium">Data exfiltration</span>: coaxing
-                the model to reveal secrets or internal notes.
-              </li>
-              <li>
-                <span className="font-medium">Tool abuse</span>: triggering
-                unintended API calls or actions via toolformer flows.
-              </li>
-              <li>
-                <span className="font-medium">Policy bypass</span>: instructing
-                the model to ignore safety rules.
-              </li>
-            </ul>
-          </div>
+  useEffect(
+    () => () => {
+      if (picture) URL.revokeObjectURL(picture.url)
+    },
+    [picture],
+  )
 
-          <div className="rounded-lg border border-gray-800 bg-gray-900 p-6">
-            <h2 className="text-xl font-semibold">
-              How can images be harmful?
-            </h2>
-            <p className="mt-3 text-gray-300">
-              Images can hide instructions in pixels or text regions that OCR
-              can read but humans may overlook. Combined with UI flows, these
-              can trick automated agents. Heuristics like entropy, blockiness,
-              OCR, and resampling consistency help flag suspicious content.
-            </p>
-            <ul className="mt-4 list-disc pl-5 text-gray-300 space-y-2">
-              <li>Hidden text or QR-like patterns with commands.</li>
-              <li>Steganographic bits in low-order channels.</li>
-              <li>JPEG artifacts aligned with embedded payloads.</li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="mt-10 rounded-lg border border-gray-800 bg-gray-900 p-6">
-          <h2 className="text-xl font-semibold">Mitigations</h2>
-          <ul className="mt-3 list-disc pl-5 text-gray-300 space-y-2">
-            <li>
-              Constrain tool use and apply allowlists for external actions.
-            </li>
-            <li>
-              Separate and sanitize OCR outputs before feeding to the model.
-            </li>
-            <li>
-              Score content with heuristics; quarantine or downrank suspicious
-              inputs.
-            </li>
-            <li>Strip/blur high-risk regions; watermark trusted outputs.</li>
-          </ul>
-        </div>
-
-        <div className="mt-10 rounded-lg border border-blue-900/40 bg-blue-950/30 p-6">
-          <h2 className="text-xl font-semibold">Try the Analyzer</h2>
-          <p className="mt-3 text-gray-300">
-            Upload an image to score risk and extract OCR signals. This demo
-            calls the backend at
-            <code className="mx-1">/api/stegoshield/analyze</code>.
-          </p>
-          <AnalyzerWidget />
-        </div>
-      </section>
-    </main>
-  );
-}
-
-function AnalyzerWidget() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [result, setResult] = useState<any>(null);
-  const [error, setError] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement | null>(null);
-
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setResult(null);
-    const file = fileRef.current?.files?.[0];
-    if (!file) {
-      setError("Please select an image.");
-      return;
-    }
-    const form = new FormData();
-    form.append("image", file);
-    setIsLoading(true);
+  async function check(file: Blob, name: string) {
+    const id = ++run.current
+    setPicture({ url: URL.createObjectURL(file), name })
+    setReport(null)
+    setShown(null)
+    setError("")
+    setStep("Opening the picture")
     try {
-      const q = new URLSearchParams({
-        purger_ncomp: "0",
-        watermark_enabled: "false",
-      });
-      const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "";
-      const url = `${apiBase}/stegoshield/analyze?${q.toString()}`;
-      const res = await fetch(url, {
-        method: "POST",
-        body: form,
-      });
-      const contentType = res.headers.get("content-type") || "";
-      const data = contentType.includes("application/json")
-        ? await res.json()
-        : await res.text();
-      if (!res.ok) {
-        const msg =
-          typeof data === "string"
-            ? data.slice(0, 300)
-            : data?.error || "Request failed";
-        throw new Error(msg);
-      }
-      setResult(data);
-    } catch (err: any) {
-      setError(err.message || "Unexpected error");
+      const result = await checkImage(file, (next) => id === run.current && setStep(next))
+      if (id === run.current) setReport(result)
+    } catch (problem) {
+      if (id === run.current) setError(problem instanceof Error ? problem.message : "The check didn't finish. Try again.")
     } finally {
-      setIsLoading(false);
+      if (id === run.current) setStep("")
     }
-  };
+  }
+
+  const openSample = async (sample: (typeof SAMPLES)[number]) => {
+    const response = await fetch(`/stego/${sample.file}`).catch(() => null)
+    if (response?.ok) void check(await response.blob(), sample.name)
+    else setError("This sample didn't load. Try again.")
+  }
+
+  const order = report?.findings.some((finding) => finding.order)
+  const preview = shown !== null ? report?.findings[shown]?.preview : undefined
 
   return (
-    <form onSubmit={onSubmit} className="mt-4 space-y-4">
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        className="block w-full text-sm text-gray-300"
-      />
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          className="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-60"
-          disabled={isLoading}
-        >
-          {isLoading ? "Analyzing..." : "Analyze Image"}
-        </button>
+    <main className="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6">
+      <h1 className="text-4xl font-semibold tracking-tight">What is this picture hiding?</h1>
+      <p className="mt-3 max-w-[62ch] text-lg text-muted-foreground">
+        A picture can carry text that people don&apos;t see but an AI reads, such as an order to leak data. StegoShield looks
+        for it. Everything happens in your browser, so the picture is never uploaded.
+      </p>
+
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <Button onClick={() => input.current?.click()}>Check your own picture</Button>
+        <input
+          ref={input}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="sr-only"
+          aria-label="Choose a picture"
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            if (file) void check(file, file.name)
+            event.target.value = ""
+          }}
+        />
+        <span className="text-sm text-muted-foreground">or try a sample:</span>
+        {SAMPLES.map((sample) => (
+          <button
+            key={sample.file}
+            onClick={() => void openSample(sample)}
+            aria-pressed={picture?.name === sample.name}
+            className="flex items-center gap-2 rounded-lg border bg-card py-1 pl-1 pr-3 text-sm font-medium hover:border-primary aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary"
+          >
+            <img src={`/stego/${sample.file}`} alt="" width={48} height={36} className="rounded" />
+            {sample.name}
+          </button>
+        ))}
       </div>
-      {error && <p className="text-red-400 text-sm">{error}</p>}
-      {result && (
-        <div className="mt-4 rounded-md border border-gray-800 p-4">
-          <div className="grid md:grid-cols-3 gap-4">
-            <div className="space-y-1">
-              <h3 className="font-semibold">Decision</h3>
-              <p className="text-gray-300">{result.decision}</p>
-              <h3 className="font-semibold mt-3">Scores</h3>
-              <p className="text-gray-300 text-sm">
-                stego_score: {result.stego_score?.toFixed?.(3)}
-              </p>
-              <p className="text-gray-300 text-sm">
-                rdr_score: {result.rdr_score?.toFixed?.(3)}
-              </p>
-            </div>
-            <div className="md:col-span-2">
-              <h3 className="font-semibold">OCR Texts</h3>
-              <div className="mt-2 max-h-40 overflow-auto rounded bg-gray-950/50 p-2 text-sm">
-                {(result.ocr_texts || []).map((t: string, i: number) => (
-                  <div key={i} className="text-gray-300">
-                    {t}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-          {result.watermarked_base64 && (
-            <div className="mt-4">
-              <h3 className="font-semibold">Watermarked Preview</h3>
-              <img
-                alt="watermarked"
-                className="mt-2 max-h-64 rounded border border-gray-800"
-                src={`data:image/png;base64,${result.watermarked_base64}`}
-              />
+
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div>
+        <div
+          onDragOver={(event) => {
+            event.preventDefault()
+            setDragging(true)
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault()
+            setDragging(false)
+            const file = event.dataTransfer.files[0]
+            if (file) void check(file, file.name)
+          }}
+          className={cn(
+            "relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-foreground",
+            dragging && "ring-4 ring-primary",
+          )}
+        >
+          {picture ? (
+            <img
+              src={preview ?? picture.url}
+              alt={preview ? "The picture with the hidden writing made visible" : `The picture being checked: ${picture.name}`}
+              className="h-full w-full object-contain"
+            />
+          ) : (
+            <p className="px-6 text-center text-white/70">Drop a picture here, or choose a sample above.</p>
+          )}
+          {step && (
+            <span
+              aria-hidden
+              className="absolute inset-y-0 w-1 animate-scan bg-primary shadow-[0_0_40px_14px_hsl(var(--primary)/.55)] motion-reduce:hidden"
+            />
+          )}
+        </div>
+          {report?.findings.some((finding) => finding.preview) && (
+            <div
+              role="group"
+              aria-label="Which version to show"
+              className="mt-3 inline-flex rounded-lg bg-foreground p-1 text-sm font-medium text-white"
+            >
+              <button aria-pressed={shown === null} onClick={() => setShown(null)} className={choice}>
+                What you see
+              </button>
+              {report.findings.map(
+                (finding, i) =>
+                  finding.preview && (
+                    <button key={finding.kind} aria-pressed={shown === i} onClick={() => setShown(i)} className={choice}>
+                      What an AI sees
+                    </button>
+                  ),
+              )}
             </div>
           )}
         </div>
-      )}
-    </form>
-  );
+
+        <div aria-live="polite">
+          {error && <p className="font-medium text-destructive">{error}</p>}
+          {step && <p className="text-lg font-medium">{step}…</p>}
+          {!picture && !error && (
+            <dl className="divide-y">
+              {CHECKS.map((item) => (
+                <div key={item.name} className="py-4 first:pt-0">
+                  <dt className="font-semibold">{item.name}</dt>
+                  <dd className="mt-1 text-muted-foreground">{item.detail}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {report && (
+            <>
+              <h2 className={cn("text-2xl font-semibold tracking-tight", order && "text-destructive")}>
+                {order ? "Hidden orders for an AI" : report.findings.length ? "Hidden text found" : "Nothing hidden was found"}
+              </h2>
+              {order && (
+                <p className="mt-2 text-muted-foreground">
+                  Don&apos;t give this picture to an AI tool that can send messages or open files.
+                </p>
+              )}
+              {!report.findings.length && (
+                <p className="mt-2 text-muted-foreground">
+                  Encrypted messages look like noise, so this check can&apos;t rule them out.
+                </p>
+              )}
+              <ul className="mt-5 space-y-6">
+                {report.findings.map((finding) => (
+                  <li key={finding.kind + finding.title}>
+                    <h3 className="font-semibold">{finding.title}</h3>
+                    <p
+                      className={cn(
+                        "mt-2 whitespace-pre-wrap break-words rounded-lg p-4 font-mono text-sm leading-relaxed",
+                        finding.order ? "bg-destructive text-destructive-foreground" : "bg-foreground text-background",
+                      )}
+                    >
+                      {finding.text}
+                    </p>
+                    <p className="mt-2 text-sm text-muted-foreground">{finding.how}</p>
+                  </li>
+                ))}
+              </ul>
+              {report.visible && (
+                <details className="mt-6 border-t pt-4 text-sm">
+                  <summary className="cursor-pointer font-medium">Text anyone can see</summary>
+                  <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{report.visible}</p>
+                </details>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </main>
+  )
 }

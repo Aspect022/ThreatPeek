@@ -7,9 +7,6 @@ import { cn } from "@/lib/utils"
 const tabs = [
   { label: "Scan", href: "/dashboard/scan" },
   { label: "History", href: "/dashboard/history" },
-  { label: "Logs", href: "/dashboard/logs" },
-  { label: "Advance", href: "/dashboard/advance" },
-  { label: "Alerts", href: "/dashboard/alerts" },
 ]
 
 export function DashboardTabs() {

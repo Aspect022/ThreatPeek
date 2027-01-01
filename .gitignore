@@ -408,3 +408,6 @@ api-keys.json
 # OAuth tokens
 .oauth
 oauth.json
+
+# Copied from node_modules at build time
+Frontend/public/ocr/
