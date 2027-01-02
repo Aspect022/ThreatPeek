@@ -4,9 +4,9 @@ A comprehensive cybersecurity platform that combines anomaly detection, steganog
 
 ## 📺 Demo Video
 
-[![Watch the ThreatPeek demo](docs/demo-cover.jpg)](https://jayeshrl.vercel.app/demos/threatpeek.mp4)
+[![Watch the ThreatPeek demo](docs/demo-cover.jpg)](https://jayeshrl.vercel.app/projects?project=threatpeek)
 
-[Watch the 74-second demo](https://jayeshrl.vercel.app/demos/threatpeek.mp4) or [try it live](https://threatpeek-lake.vercel.app). The shop scanned in the video is a test site with fake keys.
+[Watch the 74-second demo](https://jayeshrl.vercel.app/projects?project=threatpeek) or [try it live](https://threatpeek-lake.vercel.app). The shop scanned in the video is a test site with fake keys.
 
 ## 🌟 Overview
 
